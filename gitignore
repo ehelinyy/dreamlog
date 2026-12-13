@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dreamlog.db
+dreamlog.db-*
+.ruff_cache/
+.claude/settings.local.json
+.DS_Store

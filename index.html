@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dreamlog — Rüya günlüğün</title>
+  <style>
+    :root {
+      --ink: #17192a;
+      --muted: #6d7083;
+      --paper: #b8d9eb;
+      --panel: #fffefd;
+      --line: #d8e8f1;
+      --violet: #6b67b5;
+      --violet-deep: #4b4c91;
+      --lavender: #e5e5fb;
+      --peach: #f4d8c6;
+      --mint: #dceee6;
+      --danger: #a74b5b;
+      --shadow: 0 18px 50px rgba(46, 91, 94, .13);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      line-height: 1.5;
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .starfield { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+    .star { position: absolute; width: 4px; height: 4px; background: rgba(255,255,255,.82); border-radius: 50%; box-shadow: 0 0 9px rgba(255,255,255,.75); }
+    .star::after { content: ""; position: absolute; inset: -3px; background: linear-gradient(90deg, transparent 42%, rgba(255,255,255,.65) 43%, rgba(255,255,255,.65) 57%, transparent 58%), linear-gradient(0deg, transparent 42%, rgba(255,255,255,.65) 43%, rgba(255,255,255,.65) 57%, transparent 58%); }
+    .star:nth-child(1) { top: 9%; left: 12%; transform: scale(.65); }
+    .star:nth-child(2) { top: 18%; left: 82%; transform: scale(.45); }
+    .star:nth-child(3) { top: 31%; left: 7%; transform: scale(.4); }
+    .star:nth-child(4) { top: 42%; left: 93%; transform: scale(.6); }
+    .star:nth-child(5) { top: 67%; left: 4%; transform: scale(.5); }
+    .star:nth-child(6) { top: 78%; left: 89%; transform: scale(.7); }
+    .star:nth-child(7) { top: 90%; left: 22%; transform: scale(.4); }
+    .star:nth-child(8) { top: 11%; left: 52%; transform: scale(.35); }
+    .shell { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 42px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 750; letter-spacing: -.03em; }
+    .tabs { display: flex; gap: 5px; padding: 5px; background: rgba(255,255,255,.48); border: 1px solid rgba(255,255,255,.5); border-radius: 14px; }
+    .tab { padding: 9px 13px; color: var(--muted); background: transparent; border: 0; border-radius: 10px; font-size: 13px; font-weight: 700; }
+    .tab.active { color: var(--violet-deep); background: rgba(255,255,255,.84); box-shadow: 0 3px 12px rgba(67, 109, 133, .1); }
+    .tab:focus-visible { outline: 3px solid rgba(75, 76, 145, .25); outline-offset: 2px; }
+    .view[hidden] { display: none; }
+    .visualizer { max-width: 1180px; }
+    .visualizer-copy { max-width: 680px; margin-bottom: 28px; color: var(--muted); }
+    .visualizer-grid { display: grid; grid-template-columns: minmax(190px, .7fr) minmax(240px, 1fr) minmax(240px, 1fr); gap: 22px; align-items: start; }
+    .visualizer-select { width: 100%; padding: 13px 15px; color: var(--ink); background: #fbfaff; border: 1px solid var(--line); border-radius: 12px; }
+    .visualize-button { margin-top: 16px; }
+    .image-stage, .user-image-card { min-height: 360px; display: grid; place-items: center; padding: 18px; background: rgba(255,255,255,.38); border: 1px dashed rgba(75,76,145,.25); border-radius: 20px; }
+    .image-stage img, .user-image-preview img { display: block; width: 100%; max-height: 560px; object-fit: contain; border-radius: 13px; }
+    .image-placeholder { max-width: 250px; color: var(--muted); font-family: Georgia, serif; font-size: 21px; line-height: 1.25; text-align: center; }
+    .prompt-preview { max-width: 560px; margin: 0; color: #4f536b; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+    .visualizer-status { margin-top: 12px; color: var(--muted); font-size: 13px; }
+    .user-image-card { display: block; min-height: 360px; background: rgba(255,255,255,.52); border-style: solid; }
+    .user-image-card h3 { margin: 0 0 8px; font-family: Georgia, serif; font-size: 21px; font-weight: 400; }
+    .user-image-card p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+    .upload-zone { display: grid; min-height: 220px; place-items: center; padding: 20px; color: var(--violet-deep); background: rgba(229,229,251,.48); border: 1px dashed rgba(75,76,145,.35); border-radius: 15px; text-align: center; cursor: pointer; }
+    .upload-zone span { max-width: 170px; font-size: 13px; font-weight: 700; }
+    .user-image-preview { margin-top: 16px; }
+    .user-image-preview img { max-height: 330px; }
+    .gallery-title { margin: 22px 0 10px; color: var(--muted); font-size: 12px; font-weight: 750; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .gallery-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 9px; }
+    .gallery-empty { color: var(--muted); font-size: 12px; }
+    @media (max-width: 980px) { .visualizer-grid { grid-template-columns: 1fr 1fr; } .visualize-form { grid-column: 1 / -1; } }
+    @media (max-width: 780px) { .visualizer-grid { grid-template-columns: 1fr; } .image-stage, .user-image-card { min-height: 260px; } }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; color: var(--violet-deep); background: var(--lavender); border-radius: 50% 50% 46% 54%; font-size: 20px; }
+    .brand span { font-size: 19px; }
+    .date-chip { color: var(--muted); font-size: 14px; }
+    .intro { max-width: 750px; margin-bottom: 34px; }
+    .eyebrow { color: var(--violet-deep); font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 10px 0 14px; max-width: 680px; font-family: Georgia, serif; font-size: clamp(42px, 6vw, 72px); font-weight: 400; line-height: .98; letter-spacing: -.055em; }
+    .intro p { max-width: 560px; margin: 0; color: var(--muted); font-size: 17px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(310px, .9fr); gap: 24px; align-items: start; }
+    .panel { padding: 30px; background: var(--panel); border: 1px solid rgba(231, 228, 238, .8); border-radius: 28px; box-shadow: var(--shadow); }
+    .panel-heading { display: flex; justify-content: space-between; gap: 20px; align-items: baseline; margin-bottom: 28px; }
+    h2 { margin: 0; font-family: Georgia, serif; font-size: 27px; font-weight: 400; letter-spacing: -.03em; }
+    .helper { color: var(--muted); font-size: 13px; }
+    label { display: block; margin-bottom: 8px; color: var(--ink); font-size: 13px; font-weight: 700; }
+    input[type="date"], input[type="text"], textarea { width: 100%; padding: 13px 15px; color: var(--ink); background: #fbfaff; border: 1px solid var(--line); border-radius: 12px; outline: none; transition: border-color .2s, box-shadow .2s; }
+    textarea { min-height: 210px; resize: vertical; line-height: 1.65; }
+    input:focus, textarea:focus { border-color: var(--violet); box-shadow: 0 0 0 4px rgba(117, 100, 216, .12); }
+    .field { margin-bottom: 20px; }
+    .lucid-toggle { display: flex; align-items: center; gap: 9px; margin: -4px 0 22px; font-size: 13px; font-weight: 700; }
+    .lucid-toggle input { width: 17px; height: 17px; accent-color: var(--violet); }
+    .ratings { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin: 24px 0 26px; }
+    .rating-label { display: flex; justify-content: space-between; margin-bottom: 10px; }
+    .rating-value { color: var(--violet-deep); font-weight: 800; }
+    input[type="range"] { width: 100%; accent-color: var(--violet); }
+    .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+    .submit { width: 100%; padding: 14px 18px; color: white; background: var(--violet); border: 0; border-radius: 13px; font-weight: 750; transition: background .2s, transform .2s; }
+    .submit:hover { background: var(--violet-deep); transform: translateY(-1px); }
+    .submit:focus-visible, .delete:focus-visible { outline: 3px solid rgba(117, 100, 216, .38); outline-offset: 3px; }
+    .status { min-height: 22px; margin-top: 12px; color: var(--muted); font-size: 13px; text-align: center; }
+    .status.error { color: var(--danger); }
+    .side-panel { background: #e4f0f8; box-shadow: none; border-color: transparent; }
+    .stats { display: flex; flex-wrap: wrap; gap: 22px 28px; margin: 18px 0 28px; }
+    .stat strong { display: block; color: var(--violet-deep); font-family: Georgia, serif; font-size: 34px; font-weight: 400; line-height: 1; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .dream-list { display: grid; gap: 12px; }
+    .dream-card { padding: 18px; background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.9); border-radius: 18px; }
+    .dream-card-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+    .dream-card h3 { margin: 0; font-family: Georgia, serif; font-size: 20px; font-weight: 400; }
+    .dream-date { color: var(--muted); font-size: 12px; }
+    .dream-preview { display: -webkit-box; overflow: hidden; margin: 9px 0 14px; color: #56596c; font-size: 13px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+    .badges { display: flex; flex-wrap: wrap; gap: 7px; }
+    .badge { padding: 4px 8px; color: #5e5598; background: var(--lavender); border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .badge.warm { color: #8c684e; background: var(--peach); }
+    .lucid-badge { color: #3a766a; background: var(--mint); }
+    .empty { padding: 24px 0; color: var(--muted); font-size: 14px; }
+    .delete { float: right; padding: 3px 7px; color: var(--muted); background: transparent; border: 0; border-radius: 7px; font-size: 12px; }
+    .delete:hover { color: var(--danger); background: #fff; }
+    @media (max-width: 780px) {
+      .shell { padding: 22px 16px 42px; }
+      .topbar { margin-bottom: 42px; }
+      .layout { grid-template-columns: 1fr; }
+      .panel { padding: 22px; border-radius: 22px; }
+      .ratings { gap: 14px; }
+    }
+    @media (max-width: 480px) {
+      .date-chip { display: none; }
+      h1 { font-size: 48px; }
+      .ratings { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="starfield" aria-hidden="true">
+    <span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span>
+    <span class="star"></span><span class="star"></span><span class="star"></span><span class="star"></span>
+  </div>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark" aria-hidden="true">☾</div><span>dreamlog</span></div>
+      <nav class="tabs" aria-label="Ana menü">
+        <button class="tab active" type="button" data-view="journalView">Günlük</button>
+        <button class="tab" type="button" data-view="visualizerView">Görselleştir</button>
+      </nav>
+      <div class="date-chip" id="todayLabel"></div>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow">Bugünün rüyası</div>
+      <h1>Uyandığında, rüyana biraz daha yaklaş.</h1>
+      <p>Hatırladığın her ayrıntı, lucid dreaming pratiğin için küçük ama değerli bir iz bırakır.</p>
+    </section>
+
+    <section class="view" id="journalView">
+      <section class="layout">
+        <form class="panel" id="dreamForm">
+        <div class="panel-heading"><h2>Rüyanı kaydet</h2><span class="helper">Bugün</span></div>
+        <div class="field">
+          <label for="dreamDate">Tarih</label>
+          <input id="dreamDate" name="dreamDate" type="date" required>
+        </div>
+        <div class="field">
+          <label for="title">Başlık <span class="helper">(isteğe bağlı)</span></label>
+          <input id="title" name="title" type="text" maxlength="120" placeholder="Rüyana bir isim ver">
+        </div>
+        <div class="field">
+          <label for="content">Ne hatırlıyorsun?</label>
+          <textarea id="content" name="content" maxlength="10000" required placeholder="Uyandığında aklında kalanları sansürlemeden yaz..."></textarea>
+        </div>
+        <div class="field">
+          <label for="tags">Etiketler <span class="helper">(virgülle ayır)</span></label>
+          <input id="tags" name="tags" type="text" placeholder="uçmak, su, okul">
+        </div>
+        <label class="lucid-toggle"><input id="lucid" name="lucid" type="checkbox"><span>Bu rüyada lucid olduğumu fark ettim</span></label>
+        <div class="ratings">
+          <div>
+            <div class="rating-label"><label for="clarity">Rüya açıklığı</label><span class="rating-value" id="clarityValue">3 / 5</span></div>
+            <input id="clarity" type="range" min="1" max="5" value="3">
+            <div class="scale"><span>Belirsiz</span><span>Çok net</span></div>
+          </div>
+          <div>
+            <div class="rating-label"><label for="positivity">Bıraktığı his</label><span class="rating-value" id="positivityValue">3 / 5</span></div>
+            <input id="positivity" type="range" min="1" max="5" value="3">
+            <div class="scale"><span>Ağır</span><span>Olumlu</span></div>
+          </div>
+        </div>
+        <button class="submit" type="submit">Rüyayı kaydet</button>
+        <div class="status" id="formStatus" role="status" aria-live="polite"></div>
+      </form>
+
+      <aside class="panel side-panel">
+        <div class="panel-heading"><h2>Rüya izlerin</h2><span class="helper">Arşiv</span></div>
+        <div class="stats">
+          <div class="stat"><strong id="dreamCount">0</strong><span>kayıt</span></div>
+          <div class="stat"><strong id="averageClarity">—</strong><span>ortalama açıklık</span></div>
+          <div class="stat"><strong id="currentStreak">0</strong><span>günlük seri</span></div>
+        </div>
+        <div class="dream-list" id="dreamList"><div class="empty">Henüz bir rüya kaydetmedin. İlk izi bugün bırak.</div></div>
+        </aside>
+      </section>
+    </section>
+
+    <section class="view" id="visualizerView" hidden>
+      <div class="panel visualizer">
+        <div class="panel-heading"><h2>Rüyanı görselleştir</h2></div>
+        <p class="visualizer-copy">Anlattığın rüyayı daha detaylı tasvir etmek ve görsel oluşturmak için prompt al. Prompt ile görsel oluştur ve ekle. Bu sayede rüyalarını daha net hatırla!</p>
+        <div class="visualizer-grid">
+          <form class="visualize-form" id="visualizeForm">
+            <div class="field">
+              <label for="visualizeDream">Rüyanı seç</label>
+              <select class="visualizer-select" id="visualizeDream" required>
+                <option value="">Önce bir rüya kaydet</option>
+              </select>
+            </div>
+            <button class="submit visualize-button" type="submit">Prompt oluştur</button>
+            <div class="visualizer-status" id="visualizerStatus" role="status" aria-live="polite"></div>
+          </form>
+          <div class="image-stage" id="imageStage"><div class="image-placeholder">Seçtiğin rüyanın görsel prompt’u burada belirecek.</div></div>
+          <section class="user-image-card" aria-labelledby="userImageTitle">
+            <h3 id="userImageTitle">Kendi görselini ekle</h3>
+            <p>Prompt’u bir görsel aracında kullandıktan sonra sonucu buraya yükle.</p>
+            <label class="upload-zone" for="userImageInput"><span>Bir görsel seçmek için tıkla</span><input id="userImageInput" type="file" accept="image/*" hidden></label>
+            <div class="user-image-preview" id="userImagePreview"></div>
+            <div class="gallery-title">Görsel arşivi</div>
+            <div class="gallery-grid" id="galleryGrid"><span class="gallery-empty">Henüz eklenmiş görsel yok.</span></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.querySelector('#dreamForm');
+    const dateInput = document.querySelector('#dreamDate');
+    const todayLabel = document.querySelector('#todayLabel');
+    const statusBox = document.querySelector('#formStatus');
+    const dreamList = document.querySelector('#dreamList');
+    const dreamCount = document.querySelector('#dreamCount');
+    const averageClarity = document.querySelector('#averageClarity');
+    const currentStreak = document.querySelector('#currentStreak');
+    const visualizerSelect = document.querySelector('#visualizeDream');
+    const visualizeForm = document.querySelector('#visualizeForm');
+    const visualizerStatus = document.querySelector('#visualizerStatus');
+    const imageStage = document.querySelector('#imageStage');
+    const userImageInput = document.querySelector('#userImageInput');
+    const userImagePreview = document.querySelector('#userImagePreview');
+    const galleryGrid = document.querySelector('#galleryGrid');
+    let dreamArchive = [];
+    const today = new Date();
+    const isoToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    dateInput.value = isoToday;
+    todayLabel.textContent = today.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    function bindRating(inputId, outputId) {
+      const input = document.querySelector(inputId);
+      const output = document.querySelector(outputId);
+      input.addEventListener('input', () => { output.textContent = `${input.value} / 5`; });
+    }
+    bindRating('#clarity', '#clarityValue');
+    bindRating('#positivity', '#positivityValue');
+
+    function escapeHtml(value) {
+      return value.replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' }[char]));
+    }
+
+    function renderVisualizerOptions(dreams) {
+      const currentValue = visualizerSelect.value;
+      visualizerSelect.innerHTML = dreams.length
+        ? '<option value="">Bir rüya seç</option>' + dreams.map((dream) => `<option value="${dream.id}">${escapeHtml(dream.title || 'İsimsiz rüya')} — ${dream.dream_date}</option>`).join('')
+        : '<option value="">Önce bir rüya kaydet</option>';
+      if (dreams.some((dream) => String(dream.id) === currentValue)) visualizerSelect.value = currentValue;
+    }
+
+    function renderGallery(dreams) {
+      const illustrated = dreams.filter((dream) => dream.image_data);
+      galleryGrid.innerHTML = illustrated.length
+        ? illustrated.map((dream) => `<img src="${dream.image_data}" alt="${escapeHtml(dream.title || 'Rüya görseli')}">`).join('')
+        : '<span class="gallery-empty">Henüz eklenmiş görsel yok.</span>';
+    }
+
+    function renderDreams(dreams) {
+      dreamArchive = dreams;
+      renderVisualizerOptions(dreams);
+      renderGallery(dreams);
+      dreamCount.textContent = dreams.length;
+      if (dreams.length) {
+        const average = dreams.reduce((sum, dream) => sum + dream.clarity, 0) / dreams.length;
+        averageClarity.textContent = average.toFixed(1);
+      } else {
+        averageClarity.textContent = '—';
+      }
+      if (!dreams.length) {
+        dreamList.innerHTML = '<div class="empty">Henüz bir rüya kaydetmedin. İlk izi bugün bırak.</div>';
+        return;
+      }
+      dreamList.innerHTML = dreams.map((dream) => `
+        <article class="dream-card">
+          <button class="delete" data-id="${dream.id}" type="button" aria-label="Rüyayı sil">sil</button>
+          <div class="dream-card-top"><h3>${escapeHtml(dream.title || 'İsimsiz rüya')}</h3><span class="dream-date">${new Date(`${dream.dream_date}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span></div>
+          <p class="dream-preview">${escapeHtml(dream.content)}</p>
+          <div class="badges"><span class="badge">Açıklık ${dream.clarity}/5</span><span class="badge warm">His ${dream.positivity}/5</span>${dream.lucid ? '<span class="badge lucid-badge">Lucid</span>' : ''}${dream.tags.map((tag) => `<span class="badge">#${escapeHtml(tag)}</span>`).join('')}</div>
+        </article>`).join('');
+    }
+
+    async function loadDreams() {
+      const [dreamsResponse, summaryResponse] = await Promise.all([
+        fetch('/dreams'),
+        fetch('/dreams/summary'),
+      ]);
+      renderDreams(await dreamsResponse.json());
+      const summary = await summaryResponse.json();
+      currentStreak.textContent = summary.current_streak;
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      statusBox.textContent = 'Kaydediliyor...';
+      statusBox.className = 'status';
+      const tags = form.tags.value.split(',').map((tag) => tag.trim()).filter(Boolean);
+      const payload = { dream_date: dateInput.value, title: form.title.value, content: form.content.value, clarity: Number(form.clarity.value), positivity: Number(form.positivity.value), lucid: form.lucid.checked, tags };
+      const response = await fetch('/dreams', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (!response.ok) { statusBox.textContent = 'Rüya kaydedilemedi. Metni kontrol edip tekrar dene.'; statusBox.className = 'status error'; return; }
+      form.content.value = '';
+      form.title.value = '';
+      form.tags.value = '';
+      form.lucid.checked = false;
+      statusBox.textContent = 'Rüyan arşive eklendi.';
+      await loadDreams();
+    });
+
+    dreamList.addEventListener('click', async (event) => {
+      const button = event.target.closest('.delete');
+      if (!button) return;
+      await fetch(`/dreams/${button.dataset.id}`, { method: 'DELETE' });
+      await loadDreams();
+    });
+
+    document.querySelectorAll('.tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((item) => item.classList.toggle('active', item === tab));
+        document.querySelectorAll('.view').forEach((view) => { view.hidden = view.id !== tab.dataset.view; });
+      });
+    });
+
+    userImageInput.addEventListener('change', () => {
+      const [file] = userImageInput.files;
+      const dreamId = visualizerSelect.value;
+      if (!file || !dreamId) {
+        visualizerStatus.textContent = 'Önce bir rüya seç, sonra görselini yükle.';
+        return;
+      }
+      const reader = new FileReader();
+      reader.addEventListener('load', async () => {
+        const imageData = String(reader.result);
+        userImagePreview.innerHTML = `<img src="${imageData}" alt="Kullanıcının yüklediği rüya görseli">`;
+        visualizerStatus.textContent = 'Görsel rüyana ekleniyor...';
+        const response = await fetch(`/dreams/${dreamId}/image`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image_data: imageData }),
+        });
+        visualizerStatus.textContent = response.ok ? 'Görsel rüyana eklendi.' : 'Görsel eklenemedi.';
+        if (response.ok) await loadDreams();
+      });
+      reader.readAsDataURL(file);
+    });
+
+    visualizerSelect.addEventListener('change', () => {
+      const dream = dreamArchive.find((item) => String(item.id) === visualizerSelect.value);
+      userImagePreview.innerHTML = dream?.image_data
+        ? `<img src="${dream.image_data}" alt="Seçilen rüyanın kaydedilmiş görseli">`
+        : '';
+    });
+
+    visualizeForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const dreamId = visualizerSelect.value;
+      if (!dreamId) return;
+      visualizerStatus.textContent = 'Rüyanın görsel dili kuruluyor...';
+      imageStage.innerHTML = '<div class="image-placeholder">Ay ışığı, renkler ve ayrıntılar bir araya geliyor...</div>';
+      const response = await fetch(`/dreams/${dreamId}/visualize`, { method: 'POST' });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        visualizerStatus.textContent = error.detail || 'Görsel oluşturulamadı. API ayarlarını kontrol et.';
+        imageStage.innerHTML = '<div class="image-placeholder">Görsel henüz oluşturulamadı.</div>';
+        return;
+      }
+      const result = await response.json();
+      if (result.mode === 'demo') {
+        imageStage.innerHTML = `<p class="prompt-preview">${escapeHtml(result.prompt)}</p>`;
+        visualizerStatus.textContent = '';
+        return;
+      }
+      imageStage.innerHTML = `<img src="${result.image_data}" alt="Seçilen rüyanın yapay zekâ ile oluşturulmuş görseli">`;
+      visualizerStatus.textContent = 'Görsel hazır.';
+    });
+
+    loadDreams();
+  </script>
+</body>
+</html>
